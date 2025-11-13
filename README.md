@@ -67,7 +67,12 @@ php -S localhost:8000 -t public
 
 Then open:
 
-* `http://localhost:8000/index.php`
+* `http://localhost:8000/` — health-check (returns `✅ OK`).
+* `http://localhost:8000/fulfill-order` — fulfill order endpoint (POST). When using the built-in server test it with:
+
+  ```bash
+  curl -X POST http://localhost:8000/fulfill-order
+  ```
 
 See JSON similar to:
 

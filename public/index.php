@@ -2,31 +2,23 @@
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use App\Data\JsonOrder;
-use App\Data\JsonBuyer;
+use App\Http\FulfillmentController;
+use App\Http\Response;
+use App\Http\Router;
 use App\Shipping\Fba\AmazonFbaShippingService;
 use App\Shipping\Fba\MockFbaOutboundApi;
 use App\Shipping\Fba\SpApiFbaFulfillmentClient;
 
-// Load fixtures provided in the assignment (order + buyer).
-$orderData = json_decode(file_get_contents(__DIR__ . '/../mock/order.json'), true, 512, JSON_THROW_ON_ERROR);
-$buyerData = json_decode(file_get_contents(__DIR__ . '/../mock/buyer.json'), true, 512, JSON_THROW_ON_ERROR);
+$router = new Router();
 
-$order = JsonOrder::fromArray($orderData);
-$buyer = JsonBuyer::fromArray($buyerData);
-
-// For local/demo runs we wire a mock SP-API client that never talks to Amazon.
 $mockApi = new MockFbaOutboundApi();
 $fbaClient = new SpApiFbaFulfillmentClient($mockApi);
-
-// High-level shipping service used by the rest of the application.
 $shippingService = new AmazonFbaShippingService($fbaClient);
+$fulfillmentController = new FulfillmentController($shippingService, dirname(__DIR__));
 
-$trackingNumber = $shippingService->ship($order, $buyer);
+require dirname(__DIR__) . '/routes.php';
 
-header('Content-Type: application/json');
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
-echo json_encode([
-    'order_id'        => $order->getId(),
-    'tracking_number' => $trackingNumber,
-], JSON_PRETTY_PRINT);
+$router->dispatch($method, $path);
